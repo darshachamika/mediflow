@@ -14,6 +14,20 @@ if (!builder.Environment.IsDevelopment()
     && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("FIREBASE_AUTH_EMULATOR_HOST")))
     throw new InvalidOperationException("Firebase Auth Emulator is only supported in Development.");
 
+if (builder.Environment.IsProduction())
+{
+    var origin = builder.Configuration["Frontend:Origin"];
+    if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri) || uri.IsLoopback ||
+        uri.Scheme != Uri.UriSchemeHttps || origin != uri.GetLeftPart(UriPartial.Authority))
+        throw new InvalidOperationException("Set Frontend:Origin to the deployed HTTPS origin without a trailing slash.");
+
+    var project = builder.Configuration["Firebase:ProjectId"];
+    if (string.IsNullOrWhiteSpace(project) || project == "your-firebase-project-id")
+        throw new InvalidOperationException("Configure the production Firebase project.");
+    if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("MediFlow")))
+        throw new InvalidOperationException("Configure the MediFlow database connection.");
+}
+
 builder.Services.AddDbContext<MediFlowDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("MediFlow")));
 
@@ -64,6 +78,11 @@ builder.Services.AddSingleton<IFaqProvider>(services =>
 
 var app = builder.Build();
 
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    await next();
+});
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();

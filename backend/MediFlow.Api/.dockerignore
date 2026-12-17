@@ -1,0 +1,11 @@
+**
+!*.cs
+!MediFlow.Api.csproj
+!appsettings.json
+!Auth/
+!Auth/**/*.cs
+!Data/
+!Data/**/
+!Data/**/*.cs
+!MachineLearning/
+!MachineLearning/**/*.cs
