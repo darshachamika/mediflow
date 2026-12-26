@@ -61,6 +61,9 @@ public sealed partial class FirebaseBearerHandler(
         var appUser = await db.AppUsers.AsNoTracking()
             .SingleOrDefaultAsync(user => user.FirebaseUid == token.Uid, Context.RequestAborted);
         var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, token.Uid) };
+        if (token.Claims.TryGetValue("email_verified", out var verifiedEmail)
+            && bool.TryParse(verifiedEmail?.ToString(), out var verified) && verified)
+            claims.Add(new Claim("suwa_verified_email", "true"));
         if (appUser is not null)
         {
             claims.Add(new Claim(AppUserIdClaim, appUser.Id.ToString(CultureInfo.InvariantCulture)));

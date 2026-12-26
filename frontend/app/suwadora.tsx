@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 export function Brand() {
   return <div className="suwa-brand">
     <img src="/suwadora/doorway-mark.webp" alt="" />
-    <div><strong>SuwaDora</strong><p>Colombo OPD · Concept</p></div>
+    <div><strong>SuwaDora</strong><p>Colombo · OPD</p></div>
   </div>;
 }
 
@@ -13,7 +13,7 @@ export function PortalHeader({ title, reception, account }: { title?: string; re
     <Brand />
     {title && <span className="suwa-context">{title}</span>}
     <div className="suwa-header-actions">
-      <Link href="/display">Public OPD token display</Link>
+      <Link href="/display">Live OPD queue ↗</Link>
       {account}
     </div>
   </header>;

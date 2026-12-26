@@ -1,8 +1,8 @@
 "use client";
 
-import { FirebaseError, getApps, initializeApp } from "firebase/app";
-import { browserSessionPersistence, connectAuthEmulator, getAuth, initializeAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from "firebase/auth";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { getApps, initializeApp } from "firebase/app";
+import { browserSessionPersistence, connectAuthEmulator, getAuth, initializeAuth, onAuthStateChanged, signOut, type User } from "firebase/auth";
+import { useEffect, useRef, useState } from "react";
 import { OpdStaffQueue } from "./opd-staff-queue";
 import { calledTime, todayOpdDate } from "./opd-time";
 import { OpdDatePicker } from "./opd-date-picker";
@@ -14,6 +14,7 @@ import { FaqAssistant, PatientNotifications } from "./patient-support";
 import { PatientVisits } from "./patient-visits";
 import { opdRequest } from "./opd-request";
 import { formatToken, PortalHeader, Veranda, WorkspaceRail } from "./suwadora";
+import { Access, Activate, Account, Notice } from "./access";
 import QRCode from "qrcode";
 
 type Profile = { id: number; firebaseUid: string; role: string };
@@ -65,7 +66,10 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [checkInCode, setCheckInCode] = useState<{ bookingId: number; image: string; expiresAt: string } | null>(null);
   const [screen, setScreen] = useState<PatientScreen>("today-tokens");
-  const [passwordVisible, setPasswordVisible] = useState(false);
+  const [attempt, retry] = useState(0);
+  const [activation, setActivation] = useState(false);
+  const [loadingProfile, setLoadingProfile] = useState(false);
+  const [warming, setWarming] = useState(false);
 
   useEffect(() => {
     if (!checkInCode) return;
@@ -94,6 +98,9 @@ export default function Home() {
       const controller = new AbortController();
       pending = controller;
       const { signal } = controller;
+      setActivation(false);
+      setLoadingProfile(!!signedInUser);
+      setWarming(false);
       setUser(signedInUser);
       setAuthReady(true);
       setProfile(null);
@@ -108,14 +115,30 @@ export default function Home() {
 
       try {
         const token = await signedInUser.getIdToken();
-        const response = await fetch(`${apiUrl}/api/me`, {
-          headers: { Authorization: `Bearer ${token}` },
-          cache: "no-store",
-          signal,
-        });
+        const headers = { Authorization: `Bearer ${token}` };
+        let response: Response | undefined;
+        for (const delay of [0, 1500, 3000, 6000, 10000, 14000]) {
+          if (signal.aborted) return;
+          if (delay) {
+            setWarming(true);
+            await new Promise(resolve => setTimeout(resolve, delay));
+          }
+          if (signal.aborted) return;
+          try {
+            response = await fetch(`${apiUrl}/api/me`, {
+              headers, cache: "no-store", signal: AbortSignal.any([signal, AbortSignal.timeout(12000)])
+            });
+            if (![502,503,504].includes(response.status)) break;
+          } catch { response = undefined; }
+        }
+        if (signal.aborted) return;
+        if (!response) throw new Error("Connection unavailable");
+        if (response.status === 403 && signedInUser.emailVerified) {
+          response = await fetch(`${apiUrl}/api/patients/register`, {method:"POST", headers, signal});
+        }
         if (signal.aborted) return;
         if (response.status === 403) {
-          setMessage("Your Firebase account is signed in. Ask an administrator to provision your SuwaDora account.");
+          setActivation(true);
         } else if (response.status === 401) {
           setMessage("The API rejected your sign-in token. Sign out and try again.");
         } else if (response.ok) {
@@ -126,7 +149,9 @@ export default function Home() {
           setMessage("The API could not load your profile.");
         }
       } catch {
-        if (!signal.aborted) setMessage("Could not reach the SuwaDora API.");
+        if (!signal.aborted) setMessage("Could not reach SuwaDora. Please retry.");
+      } finally {
+        if (!signal.aborted) setLoadingProfile(false);
       }
     });
 
@@ -134,7 +159,7 @@ export default function Home() {
       unsubscribe();
       pending?.abort();
     };
-  }, []);
+  }, [attempt]);
 
   const patient = profile?.role === "Patient" ? user : null;
   const today = todayOpdDate();
@@ -234,29 +259,6 @@ export default function Home() {
     setMessage("");
   }
 
-  async function handleSignIn(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    setMessage("");
-    if (!firebaseConfigured) {
-      setMessage("Set the Firebase web app configuration before signing in.");
-      return;
-    }
-
-    setBusy(true);
-    try {
-      await signInWithEmailAndPassword(
-        getAuth(), String(form.get("email")), String(form.get("password")),
-      );
-    } catch (error) {
-      setMessage(error instanceof FirebaseError && error.code.startsWith("auth/")
-        ? "Firebase could not complete the request. Check your credentials and Firebase configuration."
-        : "Could not sign in. Try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function handleSignOut() {
     setBusy(true);
     try {
@@ -338,6 +340,9 @@ export default function Home() {
         if (response.status === 409 || response.status === 404) refreshTokens.current?.();
         return;
       }
+      setBooking(previous => previous?.id === item.id ? null : previous);
+      setTokenSnapshot(previous => previous && ({ ...previous, rows: previous.rows.map(row =>
+        row.id === item.id ? { ...row, status: "Cancelled" as const } : row) }));
       setMessage(`Cancelled token ${item.tokenNumber}.`);
       setCheckInCode(null);
       refreshTokens.current?.();
@@ -362,13 +367,17 @@ export default function Home() {
     <main className="suwa-shell">
       <PortalHeader title={context} reception={profile?.role === "Reception"} account={user && (
           <div className="suwa-account">
-            <span>Signed in as {user.email}</span>
+            {profile && <Account key={user.uid} user={user} role={profile.role} id={profile.id}/>}
             <button type="button" disabled={busy} onClick={handleSignOut}>Sign out</button>
           </div>
       )} />
+      <Notice/>
       {!authReady ? <p role="status">Restoring sign-in…</p> : user ? (
         <>
           {message && <p className="suwa-message" role="status">{message}</p>}
+          {loadingProfile && <p className="connecting" role="status">{warming ? "The service is waking up. Reconnecting automatically…" : "Opening your workspace…"}</p>}
+          {activation && <Activate user={user} retry={()=>retry(n=>n+1)}/>}
+          {!loadingProfile && !activation && !profile && <div className="connecting"><button onClick={()=>retry(n=>n+1)}>Retry connection</button></div>}
           {profile?.role === "Patient" && (
             <>
               <nav className="suwa-nav" aria-label="Patient portal">
@@ -378,11 +387,16 @@ export default function Home() {
               <div hidden={screen !== "today-tokens"}>
                 <div className="suwa-visit">
                   <div className="suwa-progress">
+                    <small>OUTPATIENT DEPARTMENT</small>
                     <h1>My OPD visit</h1>
+                    <p>{ticketToken?.status === "Waiting" ? "You’re checked in. Watch the queue for your call." :
+                    ticketToken?.status === "Called" ? "Your token has been called. Check the room on the display." :
+                    ticketToken?.status === "Completed" ? "Open My Visits for published summaries." :
+                    "Book a token for today, then check in at reception with your QR code or token number."}</p>
                     <ol>{visitSteps.map((step, index) => <li key={step} aria-current={stage === index ? "step" : undefined}
                       className={stage !== undefined && index < stage ? "suwa-step-done" : undefined}><span>{step}</span></li>)}</ol>
                     {viewingToday && <button type="button" disabled={busy} onClick={handleBooking}>Book OPD token</button>}
-                    {viewingToday && booking && <p role="status">Booked OPD token {booking.tokenNumber} for {booking.opdDate}</p>}
+                    {viewingToday && booking && ticketToken?.id === booking.id && ticketToken.status === "Booked" && <p role="status">Booked OPD token {booking.tokenNumber} for {booking.opdDate}</p>}
                     {ticketToken?.status === "Booked" && <p className="suwa-callout">Show your token at reception</p>}
                   </div>
                   <div className="suwa-door-ticket">
@@ -459,19 +473,7 @@ export default function Home() {
           {profile?.role === "OpdAdmin" && <OpdAdmin key={user.uid} user={user} apiUrl={apiUrl} />}
         </>
       ) : (
-        <div className="suwa-sign-in">
-          <div className="suwa-sign-art" aria-hidden="true" />
-          <form onSubmit={handleSignIn} className="suwa-sign-card" aria-labelledby="sign-in-title">
-            <h1 id="sign-in-title">Sign in</h1>
-            <p>Patient Portal</p>
-            <label>Email <input name="email" type="email" autoComplete="username" required /></label>
-            <label>Password <input name="password" type={passwordVisible ? "text" : "password"} autoComplete="current-password" required /></label>
-            <button className="suwa-secondary" type="button" aria-pressed={passwordVisible}
-              onClick={() => setPasswordVisible((value) => !value)}>{passwordVisible ? "Hide password" : "Show password"}</button>
-            <button type="submit" disabled={busy}>Sign in</button>
-            {message && <p role="alert">{message}</p>}
-          </form>
-        </div>
+        <Access configured={firebaseConfigured}/>
       )}
     </main>
   );

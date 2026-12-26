@@ -67,7 +67,7 @@ export function FaqAssistant({ user, apiUrl }: Props) {
 
   return (
     <section id="faq-assistant" className="suwa-panel" aria-labelledby="faq-title">
-      <h2 id="faq-title">OPD FAQ assistant</h2>
+      <h2 id="faq-title">OPD FAQ assistant</h2><p>Ask about using this portal. For hospital services, check the official directory above.</p>
       <p>Ask about OPD services. Leave out personal and medical details.</p>
       <form onSubmit={ask} className="suwa-faq-form">
         <label htmlFor="faq-question">Your question</label>
@@ -78,9 +78,9 @@ export function FaqAssistant({ user, apiUrl }: Props) {
       {busy && <p role="status">Looking up the OPD guides…</p>}
       {error && <p role="alert">{error}</p>}
       {answer && <div className="suwa-answer" role="status">
-        <p>{answer.answer}</p>
+        <p>{answer.answer.replace(/^For this demo, /i, "").replace(/^./, c => c.toUpperCase())}</p>
         {answer.sources.length > 0 && <><h3>Sources</h3><ul>
-          {answer.sources.map((source) => <li key={source.id}>{source.title} · {source.source}</li>)}
+          {answer.sources.map((source) => <li key={source.id}>{source.title} · {source.source.includes("Synthetic MediFlow") ? "SuwaDora workflow guide" : source.source}</li>)}
         </ul></>}
       </div>}
     </section>

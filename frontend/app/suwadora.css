@@ -249,3 +249,102 @@ body { margin: 0; }
 @media (max-width: 390px) {
   .suwa-check-in { grid-template-columns: 1fr; }
 }
+
+/* Colombo outpatient portal */
+:root {
+  --maroon:#941638; --deep:#410e22; --gold:#ecaa91; --gold-light:#ffe1d3;
+  --ivory:#fff9f8; --ink:#30232d; --border:#e7d9dd; --paper:white; --wash:#faeef1;
+  --ruby:linear-gradient(116deg,#710f30,#b71940 75%,#c73046);
+  --silk:linear-gradient(125deg,#340e23,#68102c 56%,#931835);
+  --shadow:0 15px 48px #55132b0c,0 3px 8px #55132b06;
+}
+.suwa-shell{background:radial-gradient(ellipse at 9% 7%,#f9d9df,transparent 44%),radial-gradient(ellipse at 92% 60%,#ffe6dd,transparent 48%),#faf8fa;font-family:Inter,"Segoe UI",system-ui,sans-serif}
+.suwa-header,.suwa-reception-header{background:var(--silk);padding:14px var(--edge);border:0;min-height:76px}
+.suwa-brand img{width:45px}
+.suwa-brand strong{font-size:1.7rem;letter-spacing:-.05em}
+.suwa-brand p,.suwa-shell .suwa-brand p{color:#ffd5ce;font-size:.78rem;margin:.22rem 0 0;letter-spacing:.06em}
+.suwa-header-actions{display:flex;align-items:center;flex-wrap:wrap;gap:14px}
+.suwa-header a{font-weight:600;text-decoration:none;padding:9px 14px;border:1px solid #ffffff4d;background:#ffffff12;border-radius:40px}
+.suwa-header a:hover,.suwa-shell .suwa-account button:hover{background:#ffffff27}
+.suwa-shell .suwa-account button{padding:8px 12px;border-color:#ffffff47;border-radius:24px}
+.suwa-context{font-size:.76rem;letter-spacing:.11em}
+.independent{padding:10px var(--edge);background:#fff9f9bb;color:#684656;text-align:center;font-size:.81rem;line-height:1.55;border-bottom:1px solid var(--border)}
+.independent a{font-weight:700;color:#8a1135;text-underline-offset:3px}
+.arrival{display:grid;grid-template-columns:1.16fr 1fr;width:min(1140px,92%);margin:clamp(24px,5vh,66px) auto;border:1px solid white;background:#ffffffdb;backdrop-filter:blur(16px);box-shadow:0 30px 80px #5e16371c;border-radius:32px;overflow:hidden}
+.illustration{position:relative;isolation:isolate;background:var(--silk);color:white;min-height:565px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.illustration>div{padding:clamp(28px,4vw,60px) clamp(26px,4vw,60px) 0;z-index:1}
+.suwa-shell .illustration h1{font:500 clamp(48px,5vw,77px)/.99 Georgia,serif;letter-spacing:-.05em;color:#fff7ed;margin:18px 0}
+.illustration p{max-width:370px;color:#ffe5e8;font-size:1.05rem}
+.illustration img{width:100%;height:auto;mask-image:linear-gradient(transparent,#000 38%);margin-top:-65px;display:block}
+.illustration small,.access small,.suwa-progress small{font-size:.72rem;letter-spacing:.14em;font-weight:750;color:#ffd6be}
+.access,.profile{align-self:center;width:100%;padding:clamp(26px,4.6vw,68px);color:var(--ink);font-size:1rem}
+.access small,.suwa-progress small{color:var(--maroon)}
+.suwa-shell .access h2{font-size:clamp(2rem,3vw,2.65rem);letter-spacing:-.05em;margin:14px 0 10px}
+.access p,.profile p{color:#685760;overflow-wrap:anywhere}
+.access form,.profile form{margin:24px 0 12px}
+.access label,.profile label{margin-top:17px;font-size:.93rem}
+.suwa-shell :is(input,select,textarea){border:1px solid #d6c5cb;border-radius:12px;background:#fff;font-size:1rem;font-weight:450;padding:12px 14px;transition:box-shadow .2s}
+.suwa-shell :is(input,select,textarea):focus{box-shadow:0 0 0 4px #b7194016;outline:2px solid #a21c41}
+.suwa-shell :is(.access,.profile) input{margin-top:6px;min-height:50px}
+.suwa-shell button{border-radius:12px;background:var(--ruby);border-color:transparent;transition:transform .2s,box-shadow .2s}
+.suwa-shell button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 18px #63102722}
+.suwa-shell button.suwa-secondary{background:white;border:1px solid var(--border)}
+.suwa-shell button.plain{background:none;color:#96163b;min-height:36px;padding:6px 0;font-size:.92rem;box-shadow:none}
+.suwa-shell button.plain:hover{text-decoration:underline}
+.access>button.plain{display:block;margin:auto}
+.pass{position:relative}
+.pass input{padding-right:76px}
+.pass .plain{position:absolute;bottom:6px;right:14px}
+.access button[type=submit],.profile form button{margin:16px 0 0;width:100%;min-height:50px}
+.profile,.activation{background:white;margin:auto;border:1px solid var(--border);border-radius:24px;box-shadow:var(--shadow);width:min(94%,500px);padding:32px}
+.profile::backdrop{background:#290a20a8;backdrop-filter:blur(6px)}
+.profile>button{float:right}
+.activation,.connecting{margin:8vh auto;text-align:center}
+.connecting{padding:24px}
+.connecting[role=status]::before{content:"";display:block;margin:12px auto;width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--maroon);border-radius:100%;animation:rotate .75s linear infinite}
+@keyframes rotate{to{transform:rotate(360deg)}}
+.suwa-nav{background:#ffffffdc;gap:6px;padding:.7rem var(--edge);border-bottom:1px solid var(--border);box-shadow:var(--shadow)}
+.suwa-nav a{padding:10px 16px;border-radius:24px;font-size:.92rem}
+.suwa-nav a+a::before{display:none}
+.suwa-shell .suwa-nav a[aria-current]{background:var(--ruby);color:#fff}
+.suwa-visit,.suwa-record-layout{width:min(94%,1280px);margin:24px auto;border-radius:26px;background:#ffffffda;box-shadow:var(--shadow);overflow:hidden}
+.suwa-progress ol{margin:1rem 0}
+.suwa-progress li{min-height:3rem}
+.suwa-progress li[aria-current] span,.suwa-progress .suwa-callout{background:#fae7eb;border-color:#e9c4ce;color:#751231}
+.suwa-door-ticket,.suwa-board{background:radial-gradient(circle at 80% 15%,#ea455c45,transparent 40%),var(--silk)}
+.suwa-door-ticket{padding:clamp(20px,3vw,42px);display:grid;align-items:center}
+.suwa-door-frame{border:1px solid #fff6;border-radius:24px;background:#ffffff10;min-height:auto;padding:28px 14px;box-shadow:0 20px 56px #18041229}
+.suwa-door-frame::before{display:none}
+.suwa-door-frame .suwa-ticket-number{font-size:clamp(3rem,7vw,6rem)}
+.suwa-door-frame figure img{border-radius:14px;padding:8px}
+.suwa-shell :is(.suwa-card,.suwa-record,.suwa-panel,.suwa-record-main>section){background:#fffeffed;box-shadow:var(--shadow);border:1px solid var(--border);border-radius:18px;padding:clamp(16px,2vw,28px)}
+.suwa-shell :is(.suwa-workspace,.suwa-support-workspace){background:transparent;gap:0}
+.suwa-shell .suwa-rail{background:var(--silk);border:0;padding-bottom:24px}
+.suwa-rail nav a{border-radius:10px}
+.suwa-rail nav a[aria-current]{background:white;color:var(--maroon)}
+.suwa-shell .suwa-veranda,.suwa-shell .suwa-ivory-veranda{display:none}
+.suwa-shell .suwa-counts li{background:white;color:var(--deep);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow)}
+.suwa-admin-grid summary{list-style-position:inside;background:var(--wash);padding:12px;border-radius:12px}
+.suwa-shell .suwa-message,.access [role=status],.suwa-shell [role=alert]{background:#fff0e6;border-left:4px solid #a92736;border-radius:10px;color:#63152a;padding:12px 18px}
+.suwa-board-frame{border:1px solid #ffffff4d;border-radius:22px;background:#ffffff08}
+.suwa-board .independent{border:0;border-radius:14px;margin:20px 0}
+@media(max-width:800px){
+.arrival{grid-template-columns:1fr;max-width:540px;margin:16px auto}
+.illustration{min-height:160px;display:block}
+.illustration>div{position:relative;padding:22px}
+.illustration img{position:absolute;inset:0;height:100%;object-fit:cover;object-position:center 63%;margin:0;mask-image:linear-gradient(90deg,transparent 10%,#0001 36%,#000 100%)}
+.suwa-shell .illustration h1{font-size:36px;margin:10px 0}
+.illustration p{display:none}
+.illustration small{font-size:10px}
+.suwa-header-actions{gap:6px;justify-content:center}
+.suwa-header{justify-content:space-between;gap:12px}
+.suwa-shell .suwa-account button,.suwa-header a{font-size:12px;padding:8px}
+.suwa-nav a{font-size:.8rem;padding:10px 3px}
+.suwa-workspace-main,.suwa-record-main,.suwa-progress,.suwa-grid>*{min-width:0}
+.suwa-shell .suwa-rail{padding-bottom:12px}
+.suwa-door-ticket{min-height:0}
+}
+@media(prefers-reduced-motion:no-preference){
+.arrival,.suwa-visit,.suwa-record-layout,.suwa-workspace-main{animation:arrive .45s ease-out}
+@keyframes arrive{from{opacity:0;transform:translateY(12px)}}
+}

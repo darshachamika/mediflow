@@ -3,6 +3,7 @@
 import { HubConnectionBuilder, HttpTransportType } from "@microsoft/signalr";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Notice } from "../access";
 import { Brand, formatToken } from "../suwadora";
 
 type PublicToken = { tokenNumber: number; room: string };
@@ -95,7 +96,7 @@ export default function OpdDisplay() {
           ))}</tbody>
         </table>
       )}
-      <Link href="/">SuwaDora sign-in</Link>
+      <Link href="/">SuwaDora sign-in</Link><Notice/>
       </div>
     </main>
   );

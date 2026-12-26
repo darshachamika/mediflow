@@ -1,5 +1,5 @@
 import type { User } from "firebase/auth";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useClinicalResource } from "./clinical-resource";
 import { opdDateTime } from "./opd-time";
 import { Veranda } from "./suwadora";
@@ -20,6 +20,21 @@ export function PatientVisits({ user, apiUrl, screen }: { user: User; apiUrl: st
   const showVisits = screen === "my-visits";
   const showLab = screen === "patient-lab-results";
   const showAppointments = screen === "patient-appointments";
+  const { refresh: refreshLab } = results;
+  const { refresh: refreshVisits } = summaries;
+  const { refresh: refreshSchedule } = appointments;
+  useEffect(() => {
+    const refresh = showLab ? refreshLab : showVisits ? refreshVisits : showAppointments ? refreshSchedule : null;
+    if (!refresh) return;
+    const update = () => { if (!document.hidden) refresh(); };
+    update();
+    const timer = window.setInterval(update, 20000);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [showLab, showVisits, showAppointments, refreshLab, refreshVisits, refreshSchedule]);
   const title = showLab ? "Lab Results" : showAppointments ? "Appointments" : "My Visits";
   const visibleAppointments = appointmentPeriod === "upcoming" ? upcoming : past;
   const next = upcoming?.[0];
@@ -35,7 +50,7 @@ export function PatientVisits({ user, apiUrl, screen }: { user: User; apiUrl: st
         summaries.refresh();
         results.refresh();
         appointments.refresh();
-      }}>Refresh My Visits</button>
+      }}>Refresh now</button><small>Updates every 20 seconds while open</small>
       {showAppointments && <div className="suwa-filter-buttons" aria-label="Appointment period">
         <button type="button" aria-pressed={appointmentPeriod === "upcoming"} onClick={() => setAppointmentPeriod("upcoming")}>Upcoming</button>
         <button type="button" aria-pressed={appointmentPeriod === "past"} onClick={() => setAppointmentPeriod("past")}>Past appointments</button>
@@ -47,7 +62,7 @@ export function PatientVisits({ user, apiUrl, screen }: { user: User; apiUrl: st
       <div className="suwa-record-main">
       <section hidden={!showVisits} aria-labelledby="visit-summaries">
       <h3 id="visit-summaries">Visit summaries</h3>
-      {summaries.loading ? <p role="status">Loading visit summaries…</p> : summaries.error ? <p role="alert">{summaries.error}</p>
+      {summaries.loading && !summaries.data ? <p role="status">Loading visit summaries…</p> : summaries.error ? <p role="alert">{summaries.error}</p>
         : summaries.data?.length ? (
           <ul className="suwa-records">{summaries.data.map((item) => (
             <li className="suwa-record" key={item.visitId}>
@@ -64,7 +79,7 @@ export function PatientVisits({ user, apiUrl, screen }: { user: User; apiUrl: st
       {showLab && <label className="suwa-inline">Test type <select value={testType} onChange={(event) => setTestType(event.target.value)}>
         <option value="">All test types</option>{types.map((type) => <option key={type}>{type}</option>)}
       </select></label>}
-      {results.loading ? <p role="status">Loading lab results…</p> : results.error ? <p role="alert">{results.error}</p>
+      {results.loading && !results.data ? <p role="status">Loading lab results…</p> : results.error ? <p role="alert">{results.error}</p>
         : results.data?.length ? (
           <ul className="suwa-records">{results.data.filter((item) => !testType || item.test === testType).map((item) => (
             <li className="suwa-record" key={item.id}>
@@ -84,7 +99,7 @@ export function PatientVisits({ user, apiUrl, screen }: { user: User; apiUrl: st
         <strong>Next follow-up</strong><time dateTime={next.startsAt}>{opdDateTime.format(new Date(next.startsAt))}</time>
       </div>}
       <h3 id="patient-appointments-heading">{appointmentPeriod === "past" ? "Past appointments" : "Upcoming appointments"}</h3>
-      {appointments.loading ? <p role="status">Loading appointments…</p> : appointments.error ? <p role="alert">{appointments.error}</p>
+      {appointments.loading && !appointments.data ? <p role="status">Loading appointments…</p> : appointments.error ? <p role="alert">{appointments.error}</p>
         : visibleAppointments?.length ? (
           <ul className="suwa-records">{visibleAppointments.map((item) => (
             <li className="suwa-record" key={item.id}><header>
