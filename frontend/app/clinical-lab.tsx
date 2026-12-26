@@ -3,7 +3,7 @@ import { useState } from "react";
 import { clinicalError, useClinicalResource } from "./clinical-resource";
 import { opdRequest } from "./opd-request";
 
-type LabTask = { id: number; test: string; status: "Requested" | "Entered"; result: string | null };
+type LabTask = { canVerify: boolean; id: number; test: string; status: "Requested" | "Entered"; result: string | null };
 
 export function ClinicalLab({ user, apiUrl }: { user: User; apiUrl: string }) {
   const worklist = useClinicalResource<LabTask[]>(user, apiUrl, "/api/clinical/lab/worklist");
@@ -78,7 +78,7 @@ function LabTaskRow({ task, busy, update }: {
       ) : (
         <>
           <p style={{ whiteSpace: "pre-wrap" }}>{task.result}</p>
-          <button type="button" disabled={busy} onClick={() => void update(task)}>Verify lab result</button>
+          {task.canVerify ? <button type="button" disabled={busy} onClick={() => void update(task)}>Verify lab result</button> : <p>A second laboratory staff member must verify this result.</p>}
         </>
       )}
     </li>
