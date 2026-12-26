@@ -64,37 +64,6 @@ builder.Services.AddSingleton<IFaqProvider>(services =>
 
 var app = builder.Build();
 
-// One-time bootstrap for the empty SuwaDora demo database.
-if (app.Environment.IsProduction())
-{
-    using var bootstrap = app.Services.CreateScope();
-    var schema = bootstrap.ServiceProvider.GetRequiredService<MediFlowDbContext>();
-    var connection = schema.Database.GetDbConnection();
-    var config = new Npgsql.NpgsqlConnectionStringBuilder(connection.ConnectionString);
-    await schema.Database.OpenConnectionAsync();
-    using var identify = connection.CreateCommand();
-    identify.CommandText = "SELECT current_database()='mediflow' AND current_user='mediflow_owner'";
-    var correctDatabase = (bool)(await identify.ExecuteScalarAsync())!;
-    var correctHost = config.Host?.Trim().Replace("-pooler.", ".").Equals("ep-calm-field-bstn7a7i.c-7.ap-southeast-1.aws.neon.tech", StringComparison.OrdinalIgnoreCase) == true;
-    Console.WriteLine($"SuwaDora schema guard: host={correctHost}, database={correctDatabase}");
-    if (correctDatabase && correctHost)
-    {
-        using var check = connection.CreateCommand();
-        check.CommandText = "SELECT count(*) FROM pg_catalog.pg_tables WHERE schemaname = 'public'";
-        var tableCount = Convert.ToInt64(await check.ExecuteScalarAsync());
-        var pending = (await schema.Database.GetPendingMigrationsAsync()).Count();
-        Console.WriteLine($"SuwaDora schema check: tables={tableCount}, pending={pending}");
-        if (tableCount == 0 && pending > 0)
-            await schema.Database.MigrateAsync();
-        check.CommandText = "SELECT to_regclass('public.opd_notification_outbox') IS NOT NULL";
-        var outboxReady = await check.ExecuteScalarAsync();
-        var remaining = (await schema.Database.GetPendingMigrationsAsync()).Count();
-        Console.WriteLine($"SuwaDora migration verification: outbox={outboxReady}, pending={remaining}");
-        await schema.Database.CloseConnectionAsync();
-    }
-    else Console.WriteLine("SuwaDora schema target mismatch");
-}
-
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
