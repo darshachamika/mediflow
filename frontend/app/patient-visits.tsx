@@ -92,6 +92,7 @@ export function PatientVisits({ user, apiUrl, screen }: { user: User; apiUrl: st
             </li>
           ))}</ul>
         ) : <p>No published lab results.</p>}
+      {showLab && <SampleReports />}
       </section>
 
       <section hidden={!showAppointments} aria-labelledby="patient-appointments-heading">
@@ -111,5 +112,39 @@ export function PatientVisits({ user, apiUrl, screen }: { user: User; apiUrl: st
       </section>
       </div>
     </section>
+  );
+}
+
+const panels = [
+  { id: "SYN-041", caseId: "A17 · 34 years", date: "18 Dec 2026", name: "Full blood count", specimen: "EDTA whole blood", collected: "08:10", issued: "09:25",
+    rows: [["Haemoglobin", "13.6", "g/dL", "12.0–16.0"], ["White cells", "7.2", "×10⁹/L", "4.0–11.0"], ["Platelets", "254", "×10⁹/L", "150–400"], ["Haematocrit", "41", "%", "36–46"]] },
+  { id: "SYN-036", caseId: "B09 · 52 years", date: "16 Dec 2026", name: "Lipid profile", specimen: "Serum", collected: "07:45", issued: "11:20",
+    rows: [["Total cholesterol", "182", "mg/dL", "<200"], ["HDL cholesterol", "54", "mg/dL", ">40"], ["LDL cholesterol", "104", "mg/dL", "<100"], ["Triglycerides", "120", "mg/dL", "<150"]] },
+  { id: "SYN-028", caseId: "A17 · 34 years", date: "12 Dec 2026", name: "Serum electrolytes", specimen: "Serum", collected: "09:15", issued: "10:50",
+    rows: [["Sodium", "139", "mmol/L", "135–145"], ["Potassium", "4.2", "mmol/L", "3.5–5.1"], ["Chloride", "103", "mmol/L", "98–107"]] }
+];
+
+function SampleReports() {
+  return (
+    <details className="suwa-record" style={{ marginTop: "2rem", borderTop: "4px solid var(--maroon)" }}>
+      <summary><strong>Sample reports</strong> · 3 fictional examples</summary>
+      <p>These examples are separate from your health record. All values and ranges are illustrative. Do not use them for medical decisions.</p>
+      {panels.map(panel => (
+        <details key={panel.id} style={{ borderTop: "1px solid var(--border)", paddingBlock: "1rem" }}>
+          <summary><strong>{panel.name}</strong> · {panel.date}</summary>
+          <p><strong>Synthetic case {panel.caseId}</strong> · General OPD · {panel.id}</p>
+          <p>{panel.specimen} · Collected {panel.collected} · Reported {panel.issued} (Sri Lanka time)</p>
+          <div style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", textAlign: "left", fontVariantNumeric: "tabular-nums", borderSpacing: "0 .5rem" }}>
+              <caption style={{ color: "var(--maroon)", textAlign: "left", fontWeight: 700 }}>Fictional {panel.name.toLowerCase()} · Educational use only</caption>
+              <thead style={{ background: "var(--wash)" }}><tr><th scope="col">Test</th><th scope="col">Value</th><th scope="col">Unit</th><th scope="col">Example range</th></tr></thead>
+              <tbody>{panel.rows.map(([test, value, unit, range]) => (
+                <tr key={test}><th scope="row">{test}</th><td>{value}</td><td>{unit}</td><td>{range}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+        </details>
+      ))}
+    </details>
   );
 }
