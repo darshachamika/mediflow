@@ -64,6 +64,15 @@ builder.Services.AddSingleton<IFaqProvider>(services =>
 
 var app = builder.Build();
 
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/hubs"))
+    {
+        context.Response.Headers["Cache-Control"] = "private, no-store";
+        context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    }
+    await next();
+});
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
