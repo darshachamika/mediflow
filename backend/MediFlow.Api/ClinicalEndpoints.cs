@@ -83,11 +83,14 @@ internal static class ClinicalEndpoints
             await Save(db, tx, ct);
             return Results.Ok(new { request.Id, request.Test, request.Status });
         });
-        lab.MapGet("/worklist", async (MediFlowDbContext db, CancellationToken ct) =>
-            await db.Set<OpdLabRequest>().AsNoTracking()
+        lab.MapGet("/worklist", async (ClaimsPrincipal user, MediFlowDbContext db, CancellationToken ct) =>
+        {
+            var actor = ReceptionEndpoints.UserId(user);
+            return await db.Set<OpdLabRequest>().AsNoTracking()
                 .Where(item => item.Status == "Requested" || item.Status == "Entered")
                 .OrderBy(item => item.Id)
-                .Select(item => new { item.Id, item.Test, item.Status, item.Result }).ToListAsync(ct));
+                .Select(item => new { item.Id, item.Test, item.Status, item.Result, canVerify = item.EnteredBy != actor }).ToListAsync(ct);
+        });
         lab.MapPut("/{id:long}/result", async (long id, ResultInput input, ClaimsPrincipal user, MediFlowDbContext db, CancellationToken ct) =>
         {
             if (!Valid(input.Result, 8000)) return Results.BadRequest();
@@ -110,6 +113,7 @@ internal static class ClinicalEndpoints
             if (request is null) return Results.NotFound();
             if (request.Status is "Verified" or "Published") return Results.Ok(new { request.Id, request.Status });
             if (request.Status != "Entered") return Results.Conflict();
+            if (request.EnteredBy == ReceptionEndpoints.UserId(user)) return Results.Forbid();
             request.Status = "Verified";
             request.VerifiedBy = ReceptionEndpoints.UserId(user);
             await Save(db, tx, ct);
