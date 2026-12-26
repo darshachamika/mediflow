@@ -70,10 +70,15 @@ if (app.Environment.IsProduction())
     using var bootstrap = app.Services.CreateScope();
     var schema = bootstrap.ServiceProvider.GetRequiredService<MediFlowDbContext>();
     var connection = schema.Database.GetDbConnection();
-    if (connection.Database == "mediflow" && connection is Npgsql.NpgsqlConnection pg &&
-        pg.Host?.StartsWith("ep-calm-field-", StringComparison.OrdinalIgnoreCase) == true)
+    var config = new Npgsql.NpgsqlConnectionStringBuilder(connection.ConnectionString);
+    await schema.Database.OpenConnectionAsync();
+    using var identify = connection.CreateCommand();
+    identify.CommandText = "SELECT current_database()='mediflow' AND current_user='mediflow_owner'";
+    var correctDatabase = (bool)(await identify.ExecuteScalarAsync())!;
+    var correctHost = config.Host?.Trim().Replace("-pooler.", ".").Equals("ep-calm-field-bstn7a7i.c-7.ap-southeast-1.aws.neon.tech", StringComparison.OrdinalIgnoreCase) == true;
+    Console.WriteLine($"SuwaDora schema guard: host={correctHost}, database={correctDatabase}");
+    if (correctDatabase && correctHost)
     {
-        await schema.Database.OpenConnectionAsync();
         using var check = connection.CreateCommand();
         check.CommandText = "SELECT count(*) FROM pg_catalog.pg_tables WHERE schemaname = 'public'";
         var tableCount = Convert.ToInt64(await check.ExecuteScalarAsync());
