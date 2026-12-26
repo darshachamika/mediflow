@@ -15,7 +15,9 @@ export function clinicalError(error: unknown, fallback: string) {
 }
 
 export function useClinicalResource<T>(user: User, apiUrl: string, path: string, roomRevision = 0) {
-  const [data, setData] = useState<T | null>(null);
+  const [snapshot, setSnapshot] = useState<{ uid: string; url: string; path: string; value: T } | null>(null);
+  const data = snapshot && snapshot.uid === user.uid && snapshot.url === apiUrl && snapshot.path === path
+    ? snapshot.value : null;
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
@@ -32,12 +34,12 @@ export function useClinicalResource<T>(user: User, apiUrl: string, path: string,
       try {
         const result = await opdRequest<T>(user, apiUrl, path, { signal });
         if (!signal.aborted) {
-          setData(result);
+          setSnapshot({ uid: user.uid, url: apiUrl, path, value: result });
           setError("");
         }
       } catch (error) {
         if (!signal.aborted) {
-          setData(null);
+          setSnapshot(null);
           setError(clinicalError(error, "Could not load this information. Try refreshing."));
         }
       } finally {
