@@ -14,7 +14,7 @@ import { FaqAssistant, PatientNotifications } from "./patient-support";
 import { PatientVisits } from "./patient-visits";
 import { opdRequest } from "./opd-request";
 import { formatToken, PortalHeader, Veranda, WorkspaceRail } from "./suwadora";
-import { Access, Activate, Account, Notice } from "./access";
+import { Access, Activate, Account } from "./access";
 import QRCode from "qrcode";
 
 type Profile = { id: number; firebaseUid: string; role: string };
@@ -371,7 +371,7 @@ export default function Home() {
             <button type="button" disabled={busy} onClick={handleSignOut}>Sign out</button>
           </div>
       )} />
-      <Notice/>
+
       {!authReady ? <p role="status">Restoring sign-in…</p> : user ? (
         <>
           {message && <p className="suwa-message" role="status">{message}</p>}
@@ -384,6 +384,7 @@ export default function Home() {
                 {patientScreens.map(([id, label]) => <a key={id} href={`#${id}`}
                   aria-current={screen === id ? "page" : undefined} onClick={() => setScreen(id)}>{label}</a>)}
               </nav>
+              <PatientExamples key={screen} screen={screen}/>
               <div hidden={screen !== "today-tokens"}>
                 <div className="suwa-visit">
                   <div className="suwa-progress">
@@ -475,6 +476,43 @@ export default function Home() {
       ) : (
         <Access configured={firebaseConfigured}/>
       )}
+    <small style={{display:"block",textAlign:"center",padding:"1rem"}}>Independent SuwaDora project · Fictional records only</small>
     </main>
   );
+}
+
+function PatientExamples({screen}:{screen:string}) {
+  const examples: Record<string,string[][]> = {
+    "today-tokens": [
+      ["08:05 · SAMPLE-018", "General OPD · Booking created"],
+      ["08:24 · Checked in", "Reception confirmed arrival and added the token to the waiting queue."],
+      ["08:46 · Called", "Room 2 · Consultation completed at 09:02."]
+    ],
+    "my-visits": [
+      ["18 Dec 2026 · General OPD", "Case A17 · Follow-up for tiredness. Full blood count requested. See sample report SYN-041."],
+      ["12 Dec 2026 · General OPD", "Case A17 · Initial consultation. Serum electrolytes recorded in SYN-028."]
+    ],
+    "patient-appointments": [
+      ["08 Jan 2027 · 09:30", "Case A17 · General OPD · Follow-up to review the blood count."],
+      ["18 Dec 2026 · 08:00", "Case A17 · Blood collection · Completed."]
+    ],
+    notifications: [
+      ["19 Dec · Appointment scheduled", "Case A17 · Follow-up on 08 Jan at 09:30."],
+      ["18 Dec · Report available", "Full blood count SYN-041 is available in Sample reports."],
+      ["12 Dec · Visit summary", "The General OPD summary is available in My Visits."]
+    ],
+    "faq-assistant": [
+      ["Why is my booked token missing from the board?", "Check in with reception first. The board shows your number when the doctor calls you."],
+      ["Where can I find my results?", "Open Lab results after your doctor publishes the report."],
+      ["How do I check my next visit?", "Open Appointments and select Upcoming."]
+    ]
+  };
+  const rows=examples[screen];
+  if (!rows) return null;
+  return <details className="suwa-record" style={{margin:"1rem var(--edge)",borderLeft:"4px solid var(--maroon)"}}>
+    <summary><strong>{screen==="faq-assistant" ? "Common questions" : "Fictional examples · separate from your records"}</strong> · {rows.length}</summary>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(220px,100%),1fr))",gap:"1rem",marginTop:"1rem"}}>
+      {rows.map(([title,body])=><article key={title} style={{background:"var(--wash)",padding:"1rem",borderRadius:14}}><strong>{title}</strong><p>{body}</p></article>)}
+    </div>
+  </details>;
 }

@@ -2,10 +2,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, updateProfile, type User } from "firebase/auth";
 
-const directory = "https://nhsl.health.gov.lk/web/index.php?Itemid=213&id=153&lang=en&option=com_content&view=article";
-export function Notice(){
-  return <div className="independent">Independent project inspired by the National Hospital of Sri Lanka, Colombo. Tokens apply only here. Use fictional records only. <a href={directory} target="_blank" rel="noopener noreferrer">Official hospital contacts ↗</a></div>
-}
 export function Access({configured}:{configured:boolean}){
   const [mode,setMode]=useState<"login"|"register"|"reset">("login");
   const [visible,show]=useState(false), [message,say]=useState(""), [busy,working]=useState(false);

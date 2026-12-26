@@ -50,10 +50,9 @@ public sealed partial class FirebaseBearerHandler(
         try
         {
             var firebaseAuth = FirebaseAuth.GetAuth(services.GetRequiredService<FirebaseApp>());
-            token = await firebaseAuth.VerifyIdTokenAsync(authorization.Parameter, Context.RequestAborted);
+            token = await firebaseAuth.VerifyIdTokenAsync(authorization.Parameter, true, Context.RequestAborted);
         }
-        catch (FirebaseAuthException exception) when (exception.AuthErrorCode is
-            AuthErrorCode.InvalidIdToken or AuthErrorCode.ExpiredIdToken)
+        catch (FirebaseAuthException)
         {
             return AuthenticateResult.Fail("Invalid Firebase ID token.");
         }
