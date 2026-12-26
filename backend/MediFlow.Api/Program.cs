@@ -64,6 +64,32 @@ builder.Services.AddSingleton<IFaqProvider>(services =>
 
 var app = builder.Build();
 
+// One-time bootstrap for the empty SuwaDora demo database.
+if (app.Environment.IsProduction())
+{
+    using var bootstrap = app.Services.CreateScope();
+    var schema = bootstrap.ServiceProvider.GetRequiredService<MediFlowDbContext>();
+    var connection = schema.Database.GetDbConnection();
+    if (connection.Database == "mediflow" && connection is Npgsql.NpgsqlConnection pg &&
+        pg.Host?.StartsWith("ep-calm-field-", StringComparison.OrdinalIgnoreCase) == true)
+    {
+        await schema.Database.OpenConnectionAsync();
+        using var check = connection.CreateCommand();
+        check.CommandText = "SELECT count(*) FROM pg_catalog.pg_tables WHERE schemaname = 'public'";
+        var tableCount = Convert.ToInt64(await check.ExecuteScalarAsync());
+        var pending = (await schema.Database.GetPendingMigrationsAsync()).Count();
+        Console.WriteLine($"SuwaDora schema check: tables={tableCount}, pending={pending}");
+        if (tableCount == 0 && pending > 0)
+            await schema.Database.MigrateAsync();
+        check.CommandText = "SELECT to_regclass('public.opd_notification_outbox') IS NOT NULL";
+        var outboxReady = await check.ExecuteScalarAsync();
+        var remaining = (await schema.Database.GetPendingMigrationsAsync()).Count();
+        Console.WriteLine($"SuwaDora migration verification: outbox={outboxReady}, pending={remaining}");
+        await schema.Database.CloseConnectionAsync();
+    }
+    else Console.WriteLine("SuwaDora schema target mismatch");
+}
+
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
