@@ -72,6 +72,21 @@ app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/api/opd/display", DoctorEndpoints.Snapshot);
 app.MapHub<OpdDisplayHub>("/hubs/opd");
 
+// A verified Firebase identity can create only its own patient record.
+app.MapPost("/api/patients/register", async Task<IResult> (ClaimsPrincipal user,
+    MediFlowDbContext db, CancellationToken ct) =>
+{
+    var uid = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (string.IsNullOrWhiteSpace(uid) || !user.HasClaim("suwa_verified_email", "true"))
+        return Results.Forbid();
+
+    await db.Database.ExecuteSqlInterpolatedAsync(
+        $"INSERT INTO app_users (firebase_uid, role) VALUES ({uid}, 'Patient') ON CONFLICT (firebase_uid) DO NOTHING", ct);
+    var account = await db.AppUsers.AsNoTracking().SingleAsync(row => row.FirebaseUid == uid, ct);
+    if (account.Role != "Patient") return Results.Conflict();
+    return Results.Ok(new { id = account.Id, firebaseUid = uid, role = account.Role });
+}).RequireAuthorization();
+
 var api = app.MapGroup("/api").RequireAuthorization("AppUser");
 api.MapDoctor(ReadIdempotencyKey);
 api.MapClinical();
