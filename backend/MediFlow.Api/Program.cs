@@ -79,6 +79,19 @@ app.UseAuthorization();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/api/opd/display", DoctorEndpoints.Snapshot);
+app.MapGet("/api/opd/display/counts", async (MediFlowDbContext db, CancellationToken ct) =>
+{
+    var day = OpdBooking.Today();
+    var counts = await db.OpdBookings.AsNoTracking().Where(b => b.OpdDate == day)
+        .GroupBy(b => b.Status).Select(g => new { Status = g.Key, Total = g.Count() })
+        .ToDictionaryAsync(row => row.Status, row => row.Total, ct);
+    return Results.Ok(new {
+        booked = counts.GetValueOrDefault(OpdBooking.Booked),
+        waiting = counts.GetValueOrDefault(OpdBooking.Waiting),
+        active = counts.GetValueOrDefault(OpdBooking.Called) + counts.GetValueOrDefault(OpdBooking.InConsultation),
+        completed = counts.GetValueOrDefault(OpdBooking.Completed)
+    });
+});
 app.MapHub<OpdDisplayHub>("/hubs/opd");
 
 // A verified Firebase identity can create only its own patient record.
