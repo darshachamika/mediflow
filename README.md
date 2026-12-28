@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/readme-mark.svg" width="112" alt="SuwaDora icon" />
+<img src="frontend/public/suwadora/doorway-mark.webp" width="150" alt="SuwaDora icon" />
 
 # SuwaDora
 
