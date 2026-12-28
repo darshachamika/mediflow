@@ -1,4 +1,49 @@
-# MediFlow
+<div align="center">
+
+<img src="docs/readme-mark.svg" width="112" alt="SuwaDora icon" />
+
+# SuwaDora
+
+### One token from booking to consultation.
+
+SuwaDora connects patients, reception staff and doctors through a shared outpatient queue. The codebase uses the name MediFlow.
+
+<img alt="Firebase" src="https://img.shields.io/badge/Firebase-0d9488?style=for-the-badge&amp;logo=firebase&amp;logoColor=white" />
+<img alt=".NET" src="https://img.shields.io/badge/.NET-24334B?style=for-the-badge&amp;logo=dotnet&amp;logoColor=white" />
+<img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-3949AB?style=for-the-badge&amp;logo=postgresql&amp;logoColor=white" />
+<img alt="Docker" src="https://img.shields.io/badge/Docker-6D28D9?style=for-the-badge&amp;logo=docker&amp;logoColor=white" />
+
+[Visit site](https://mediflow-frontend-gamma.vercel.app) · [Walkthrough](#walkthrough) · [Architecture](#architecture) · [Run locally](#run-locally) · [Report an issue](https://github.com/darshachamika/mediflow/issues)
+
+</div>
+
+---
+
+## Walkthrough
+
+### What determines the next call?
+
+A patient books first but arrives after a walk-in. Who goes next? SuwaDora orders the waiting queue by check-in time and uses the token number to break ties.
+
+1. Patients book a token and show a QR code or give reception the number.
+2. Reception checks patients in. Walk-ins enter the waiting queue directly.
+3. An assigned doctor calls the next patient from a room. The public display shows queue updates.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A["Patient booking"] --> B["Reception check-in"]
+    C["Walk-in"] --> D["Waiting queue"]
+    B["Reception check-in"] --> D["Waiting queue"]
+    D["Waiting queue"] --> E["Doctor room"]
+    E["Doctor room"] --> F["Public display"]
+    E["Doctor room"] --> G["Consultation"]
+```
+
+Firebase authenticates users. The .NET API manages queue transitions and stores records in PostgreSQL.
+
+## Run locally
 
 Local development requires Node.js 20.9 or later, the .NET 10 SDK, Docker with Compose, and either a Firebase project or the local Auth Emulator. Run commands from the repository root in PowerShell 7.
 
